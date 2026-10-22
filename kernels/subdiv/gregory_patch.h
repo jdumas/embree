@@ -363,7 +363,8 @@ namespace embree
       f3_m() = Vertex( zero );      
     }
     
-    static __forceinline void computeInnerVertices(const Vertex matrix[4][4], const Vertex f_m[2][2], const float uu, const float vv,
+    template<typename Matrix>
+    static __forceinline void computeInnerVertices(const Matrix& matrix, const Vertex f_m[2][2], const float uu, const float vv,
 						   Vertex_t& matrix_11, Vertex_t& matrix_12, Vertex_t& matrix_22, Vertex_t& matrix_21)
     {
       if (unlikely(uu == 0.0f || uu == 1.0f || vv == 0.0f || vv == 1.0f)) 
@@ -392,8 +393,8 @@ namespace embree
       }
     } 
 
-    template<typename vfloat>
-    static __forceinline void computeInnerVertices(const Vertex v[4][4], const Vertex f[2][2], 
+    template<typename vfloat, typename Matrix>
+    static __forceinline void computeInnerVertices(const Matrix& v, const Vertex f[2][2],
                                                    size_t i, const vfloat& uu, const vfloat& vv, vfloat& matrix_11, vfloat& matrix_12, vfloat& matrix_22, vfloat& matrix_21) 
     {
       const auto m_border = (uu == 0.0f) | (uu == 1.0f) | (vv == 0.0f) | (vv == 1.0f);
@@ -422,7 +423,8 @@ namespace embree
       matrix_21 = select(m_border,f3_p,f3_i);
     }
 
-    static __forceinline Vertex eval(const Vertex matrix[4][4], const Vertex f[2][2], const float& uu, const float& vv) 
+    template<typename Matrix>
+    static __forceinline Vertex eval(const Matrix& matrix, const Vertex f[2][2], const float& uu, const float& vv)
     {
       Vertex_t v_11, v_12, v_22, v_21;
       computeInnerVertices(matrix,f,uu,vv,v_11, v_12, v_22, v_21);
@@ -436,7 +438,8 @@ namespace embree
                             Bv.w*madd(Bu.x,matrix[3][0],madd(Bu.y,matrix[3][1],madd(Bu.z,matrix[3][2],Bu.w * matrix[3][3])))))); 
     }
 
-    static __forceinline Vertex eval_du(const Vertex matrix[4][4], const Vertex f[2][2], const float uu, const float vv) // approximative derivative
+    template<typename Matrix>
+    static __forceinline Vertex eval_du(const Matrix& matrix, const Vertex f[2][2], const float uu, const float vv) // approximative derivative
     {
       Vertex_t v_11, v_12, v_22, v_21;
       computeInnerVertices(matrix,f,uu,vv,v_11, v_12, v_22, v_21);
@@ -450,7 +453,8 @@ namespace embree
                             Bv.w*madd(Bu.x,matrix[3][0],madd(Bu.y,matrix[3][1],madd(Bu.z,matrix[3][2],Bu.w * matrix[3][3])))))); 
     }
 
-    static __forceinline Vertex eval_dv(const Vertex matrix[4][4], const Vertex f[2][2], const float uu, const float vv) // approximative derivative
+    template<typename Matrix>
+    static __forceinline Vertex eval_dv(const Matrix& matrix, const Vertex f[2][2], const float uu, const float vv) // approximative derivative
     {
       Vertex_t v_11, v_12, v_22, v_21;
       computeInnerVertices(matrix,f,uu,vv,v_11, v_12, v_22, v_21);
@@ -464,7 +468,8 @@ namespace embree
                             Bv.w*madd(Bu.x,matrix[3][0],madd(Bu.y,matrix[3][1],madd(Bu.z,matrix[3][2],Bu.w * matrix[3][3])))))); 
     }
 
-    static __forceinline Vertex eval_dudu(const Vertex matrix[4][4], const Vertex f[2][2], const float uu, const float vv) // approximative derivative
+    template<typename Matrix>
+    static __forceinline Vertex eval_dudu(const Matrix& matrix, const Vertex f[2][2], const float uu, const float vv) // approximative derivative
     {
       Vertex_t v_11, v_12, v_22, v_21;
       computeInnerVertices(matrix,f,uu,vv,v_11, v_12, v_22, v_21);
@@ -478,7 +483,8 @@ namespace embree
                             Bv.w*madd(Bu.x,matrix[3][0],madd(Bu.y,matrix[3][1],madd(Bu.z,matrix[3][2],Bu.w * matrix[3][3])))))); 
      }
 
-    static __forceinline Vertex eval_dvdv(const Vertex matrix[4][4], const Vertex f[2][2], const float uu, const float vv) // approximative derivative
+    template<typename Matrix>
+    static __forceinline Vertex eval_dvdv(const Matrix& matrix, const Vertex f[2][2], const float uu, const float vv) // approximative derivative
     {
       Vertex_t v_11, v_12, v_22, v_21;
       computeInnerVertices(matrix,f,uu,vv,v_11, v_12, v_22, v_21);
@@ -492,7 +498,8 @@ namespace embree
                             Bv.w*madd(Bu.x,matrix[3][0],madd(Bu.y,matrix[3][1],madd(Bu.z,matrix[3][2],Bu.w * matrix[3][3])))))); 
     }
 
-    static __forceinline Vertex eval_dudv(const Vertex matrix[4][4], const Vertex f[2][2], const float uu, const float vv) // approximative derivative
+    template<typename Matrix>
+    static __forceinline Vertex eval_dudv(const Matrix& matrix, const Vertex f[2][2], const float uu, const float vv) // approximative derivative
     {
       Vertex_t v_11, v_12, v_22, v_21;
       computeInnerVertices(matrix,f,uu,vv,v_11, v_12, v_22, v_21);
@@ -530,7 +537,8 @@ namespace embree
       return eval_dudv(v,f,uu,vv);
     }
 
-    static __forceinline Vertex normal(const Vertex matrix[4][4], const Vertex f_m[2][2], const float uu, const float vv)  // FIXME: why not using basis functions
+    template<typename Matrix>
+    static __forceinline Vertex normal(const Matrix& matrix, const Vertex f_m[2][2], const float uu, const float vv)  // FIXME: why not using basis functions
     {
       /* interpolate inner vertices */
       Vertex_t matrix_11, matrix_12, matrix_22, matrix_21;
@@ -581,8 +589,8 @@ namespace embree
       }
     }
 
-    template<class vfloat>
-    static __forceinline vfloat eval(const Vertex v[4][4], const Vertex f[2][2], 
+    template<class vfloat, typename Matrix>
+    static __forceinline vfloat eval(const Matrix& v, const Vertex f[2][2],
                                      const size_t i, const vfloat& uu, const vfloat& vv, const Vec4<vfloat>& u_n, const Vec4<vfloat>& v_n,
                                      vfloat& matrix_11, vfloat& matrix_12, vfloat& matrix_22, vfloat& matrix_21)
     {
@@ -593,8 +601,8 @@ namespace embree
       return madd(u_n[0],curve0_x,madd(u_n[1],curve1_x,madd(u_n[2],curve2_x,u_n[3] * curve3_x)));
     }
     
-    template<typename vbool, typename vfloat>
-    static __forceinline void eval(const Vertex v[4][4], const Vertex f[2][2], 
+    template<typename vbool, typename vfloat, typename Matrix>
+    static __forceinline void eval(const Matrix& v, const Vertex f[2][2],
                                    const vbool& valid, const vfloat& uu, const vfloat& vv, 
                                    float* P, float* dPdu, float* dPdv, float* ddPdudu, float* ddPdvdv, float* ddPdudv,
                                    const float dscale, const size_t dstride, const size_t N) 
@@ -673,8 +681,8 @@ namespace embree
       eval(v,f,valid,uu,vv,P,dPdu,dPdv,ddPdudu,ddPdvdv,ddPdudv,dscale,dstride,N);
     }
 
-    template<class T>
-      static __forceinline Vec3<T> eval_t(const Vertex matrix[4][4], const Vec3<T> f[2][2], const T& uu, const T& vv) 
+    template<class T, typename Matrix>
+      static __forceinline Vec3<T> eval_t(const Matrix& matrix, const Vec3<T> f[2][2], const T& uu, const T& vv)
     {
       typedef typename T::Bool M;
       const M m_border = (uu == 0.0f) | (uu == 1.0f) | (vv == 0.0f) | (vv == 1.0f);
@@ -740,8 +748,8 @@ namespace embree
       return eval_t(v,ff,uu,vv);
     }
 
-    template<class T>
-      static __forceinline Vec3<T> normal_t(const Vertex matrix[4][4], const Vec3<T> f[2][2], const T& uu, const T& vv) 
+    template<class T, typename Matrix>
+      static __forceinline Vec3<T> normal_t(const Matrix& matrix, const Vec3<T> f[2][2], const T& uu, const T& vv)
     {
       typedef typename T::Bool M;
       

@@ -35,7 +35,12 @@ namespace embree
     };
 
     /*! Default constructor. */
-    __forceinline SubdivPatch1Base () {}
+    __forceinline SubdivPatch1Base () : type(INVALID_PATCH) {}
+    SubdivPatch1Base(const SubdivPatch1Base&) = delete;
+    SubdivPatch1Base& operator=(const SubdivPatch1Base&) = delete;
+    SubdivPatch1Base(SubdivPatch1Base&&) = delete;
+    SubdivPatch1Base& operator=(SubdivPatch1Base&&) = delete;
+    ~SubdivPatch1Base() = default;
 
     SubdivPatch1Base (const unsigned int gID,
                       const unsigned int pID,
@@ -112,15 +117,74 @@ namespace embree
       unsigned subPatch;
     };
 
-    Vec3fa patch_v[4][4];
+    alignas(16) unsigned char patch_v[256];
 
-    const HalfEdge *edge() const { return ((PatchHalfEdge*)patch_v)->edge; }
+    template<typename Patch>
+    static constexpr Type patchType() {
+      return std::is_same<Patch, BezierPatch3fa>::value ? BEZIER_PATCH
+           : std::is_same<Patch, BSplinePatch3fa>::value ? BSPLINE_PATCH
+           : std::is_same<Patch, DenseGregoryPatch3fa>::value ? GREGORY_PATCH
+           : std::is_same<Patch, BilinearPatch3fa>::value ? BILINEAR_PATCH : INVALID_PATCH;
+    }
+
+    template<typename Patch, typename... Args>
+    __forceinline void constructPatch(Args&&... args) {
+      static_assert(patchType<Patch>() != INVALID_PATCH, "unsupported patch alternative");
+      static_assert(sizeof(Patch) <= sizeof(patch_v), "patch exceeds payload");
+      static_assert(offsetof(SubdivPatch1Base, patch_v) % alignof(Patch) == 0, "payload offset misaligned");
+      static_assert(alignof(SubdivPatch1Base) >= alignof(Patch), "payload base misaligned");
+      static_assert(std::is_trivially_destructible<Patch>::value, "arena payload requires trivial destruction");
+      endPayload();
+      new (patch_v) Patch(std::forward<Args>(args)...);
+      type = patchType<Patch>();
+    }
+
+    template<typename Patch>
+    __forceinline const Patch& patch() const {
+      static_assert(patchType<Patch>() != INVALID_PATCH, "unsupported patch alternative");
+      assert(type == patchType<Patch>());
+      return *reinterpret_cast<const Patch*>(patch_v);
+    }
+
+    void endPayload() {
+      switch (type) {
+      case BEZIER_PATCH: patch<BezierPatch3fa>().~BezierPatch3fa(); break;
+      case BSPLINE_PATCH: patch<BSplinePatch3fa>().~BSplinePatch3fa(); break;
+      case GREGORY_PATCH: patch<DenseGregoryPatch3fa>().~DenseGregoryPatch3fa(); break;
+      case BILINEAR_PATCH: patch<BilinearPatch3fa>().~BilinearPatch3fa(); break;
+      default: break;
+      }
+      type = INVALID_PATCH;
+    }
+    void beginEvaluation() { endPayload(); type = EVAL_PATCH; }
+    const HalfEdge *edge() const {
+      assert(type == EVAL_PATCH);
+      const HalfEdge* result;
+      std::memcpy(&result, patch_v + offsetof(PatchHalfEdge, edge), sizeof(result));
+      return result;
+    }
     unsigned time() const { return time_; }
-    unsigned subPatch() const { return ((PatchHalfEdge*)patch_v)->subPatch; }
+    unsigned subPatch() const {
+      assert(type == EVAL_PATCH);
+      unsigned result;
+      std::memcpy(&result, patch_v + offsetof(PatchHalfEdge, subPatch), sizeof(result));
+      return result;
+    }
+    void set_edge(const HalfEdge *h) {
+      assert(type == EVAL_PATCH);
+      std::memcpy(patch_v + offsetof(PatchHalfEdge, edge), &h, sizeof(h));
+    }
+    void set_subPatch(unsigned value) {
+      assert(type == EVAL_PATCH);
+      std::memcpy(patch_v + offsetof(PatchHalfEdge, subPatch), &value, sizeof(value));
+    }
 
-    void set_edge(const HalfEdge *h) const { ((PatchHalfEdge*)patch_v)->edge = h; }
-    void set_subPatch(const unsigned s) const { ((PatchHalfEdge*)patch_v)->subPatch = s; }
   };
+
+  static_assert(sizeof(SubdivPatch1Base) == 320, "patch footprint changed");
+  static_assert(alignof(SubdivPatch1Base) == 64, "patch alignment changed");
+  static_assert(offsetof(SubdivPatch1Base, patch_v) == 64, "patch payload offset changed");
+  static_assert(std::is_trivially_destructible<SubdivPatch1Base>::value, "arena release omits trivial destruction");
 
   namespace isa
   {

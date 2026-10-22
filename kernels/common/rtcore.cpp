@@ -603,6 +603,76 @@ RTC_NAMESPACE_BEGIN;
     RTC_CATCH_END2_FALSE(scene);
   }
 
+  template<typename Packet>
+  __forceinline void gatherRay(const Packet& packet, RTCRay& scalar, size_t lane)
+  {
+    std::memcpy(&scalar.org_x, &packet.org_x[lane], sizeof(scalar.org_x));
+    std::memcpy(&scalar.org_y, &packet.org_y[lane], sizeof(scalar.org_y));
+    std::memcpy(&scalar.org_z, &packet.org_z[lane], sizeof(scalar.org_z));
+    std::memcpy(&scalar.tnear, &packet.tnear[lane], sizeof(scalar.tnear));
+    std::memcpy(&scalar.dir_x, &packet.dir_x[lane], sizeof(scalar.dir_x));
+    std::memcpy(&scalar.dir_y, &packet.dir_y[lane], sizeof(scalar.dir_y));
+    std::memcpy(&scalar.dir_z, &packet.dir_z[lane], sizeof(scalar.dir_z));
+    std::memcpy(&scalar.time, &packet.time[lane], sizeof(scalar.time));
+    std::memcpy(&scalar.tfar, &packet.tfar[lane], sizeof(scalar.tfar));
+    std::memcpy(&scalar.mask, &packet.mask[lane], sizeof(scalar.mask));
+    std::memcpy(&scalar.id, &packet.id[lane], sizeof(scalar.id));
+    std::memcpy(&scalar.flags, &packet.flags[lane], sizeof(scalar.flags));
+  }
+
+  template<typename Packet>
+  __forceinline void scatterRay(Packet& packet, const RTCRay& scalar, size_t lane)
+  {
+    std::memcpy(&packet.org_x[lane], &scalar.org_x, sizeof(scalar.org_x));
+    std::memcpy(&packet.org_y[lane], &scalar.org_y, sizeof(scalar.org_y));
+    std::memcpy(&packet.org_z[lane], &scalar.org_z, sizeof(scalar.org_z));
+    std::memcpy(&packet.tnear[lane], &scalar.tnear, sizeof(scalar.tnear));
+    std::memcpy(&packet.dir_x[lane], &scalar.dir_x, sizeof(scalar.dir_x));
+    std::memcpy(&packet.dir_y[lane], &scalar.dir_y, sizeof(scalar.dir_y));
+    std::memcpy(&packet.dir_z[lane], &scalar.dir_z, sizeof(scalar.dir_z));
+    std::memcpy(&packet.time[lane], &scalar.time, sizeof(scalar.time));
+    std::memcpy(&packet.tfar[lane], &scalar.tfar, sizeof(scalar.tfar));
+    std::memcpy(&packet.mask[lane], &scalar.mask, sizeof(scalar.mask));
+    std::memcpy(&packet.id[lane], &scalar.id, sizeof(scalar.id));
+    std::memcpy(&packet.flags[lane], &scalar.flags, sizeof(scalar.flags));
+  }
+
+  template<typename Packet>
+  __forceinline void gatherHit(const Packet& packet, RTCHit& scalar, size_t lane)
+  {
+    std::memcpy(&scalar.Ng_x, &packet.Ng_x[lane], sizeof(scalar.Ng_x));
+    std::memcpy(&scalar.Ng_y, &packet.Ng_y[lane], sizeof(scalar.Ng_y));
+    std::memcpy(&scalar.Ng_z, &packet.Ng_z[lane], sizeof(scalar.Ng_z));
+    std::memcpy(&scalar.u, &packet.u[lane], sizeof(scalar.u));
+    std::memcpy(&scalar.v, &packet.v[lane], sizeof(scalar.v));
+    std::memcpy(&scalar.primID, &packet.primID[lane], sizeof(scalar.primID));
+    std::memcpy(&scalar.geomID, &packet.geomID[lane], sizeof(scalar.geomID));
+    for (size_t level = 0; level < RTC_MAX_INSTANCE_LEVEL_COUNT; ++level) {
+      std::memcpy(&scalar.instID[level], &packet.instID[level][lane], sizeof(scalar.instID[level]));
+#if defined(RTC_GEOMETRY_INSTANCE_ARRAY)
+      std::memcpy(&scalar.instPrimID[level], &packet.instPrimID[level][lane], sizeof(scalar.instPrimID[level]));
+#endif
+    }
+  }
+
+  template<typename Packet>
+  __forceinline void scatterHit(Packet& packet, const RTCHit& scalar, size_t lane)
+  {
+    std::memcpy(&packet.Ng_x[lane], &scalar.Ng_x, sizeof(scalar.Ng_x));
+    std::memcpy(&packet.Ng_y[lane], &scalar.Ng_y, sizeof(scalar.Ng_y));
+    std::memcpy(&packet.Ng_z[lane], &scalar.Ng_z, sizeof(scalar.Ng_z));
+    std::memcpy(&packet.u[lane], &scalar.u, sizeof(scalar.u));
+    std::memcpy(&packet.v[lane], &scalar.v, sizeof(scalar.v));
+    std::memcpy(&packet.primID[lane], &scalar.primID, sizeof(scalar.primID));
+    std::memcpy(&packet.geomID[lane], &scalar.geomID, sizeof(scalar.geomID));
+    for (size_t level = 0; level < RTC_MAX_INSTANCE_LEVEL_COUNT; ++level) {
+      std::memcpy(&packet.instID[level][lane], &scalar.instID[level], sizeof(scalar.instID[level]));
+#if defined(RTC_GEOMETRY_INSTANCE_ARRAY)
+      std::memcpy(&packet.instPrimID[level][lane], &scalar.instPrimID[level], sizeof(scalar.instPrimID[level]));
+#endif
+    }
+  }
+
   RTC_API void rtcIntersect1 (RTCScene hscene, RTCRayHit* rayhit, RTCIntersectArguments* args) 
   {
     Scene* scene = (Scene*) hscene;
@@ -707,15 +777,17 @@ RTC_NAMESPACE_BEGIN;
       scene->intersectors.intersect4(valid,*rayhit,&context);
 
     else {
-      RayHit4* ray4 = (RayHit4*) rayhit;
       for (size_t i=0; i<4; i++) {
         if (!valid[i]) continue;
-        RayHit ray1; ray4->get(i,ray1);
-        scene->intersectors.intersect((RTCRayHit&)ray1,&context);
-        ray4->set(i,ray1);
+        RTCRayHit scalar;
+        gatherRay(rayhit->ray, scalar.ray, i);
+        gatherHit(rayhit->hit, scalar.hit, i);
+        scene->intersectors.intersect(scalar, &context);
+        scatterRay(rayhit->ray, scalar.ray, i);
+        scatterHit(rayhit->hit, scalar.hit, i);
       }
     }
-    
+
     RTC_CATCH_END2(scene);
   }
 
@@ -833,17 +905,18 @@ RTC_NAMESPACE_BEGIN;
     if (likely(scene->intersectors.intersector8)) 
       scene->intersectors.intersect8(valid,*rayhit,&context);
     
-    else
-    {
-      RayHit8* ray8 = (RayHit8*) rayhit;
+    else {
       for (size_t i=0; i<8; i++) {
         if (!valid[i]) continue;
-        RayHit ray1; ray8->get(i,ray1);
-        scene->intersectors.intersect((RTCRayHit&)ray1,&context);
-        ray8->set(i,ray1);
+        RTCRayHit scalar;
+        gatherRay(rayhit->ray, scalar.ray, i);
+        gatherHit(rayhit->hit, scalar.hit, i);
+        scene->intersectors.intersect(scalar, &context);
+        scatterRay(rayhit->ray, scalar.ray, i);
+        scatterHit(rayhit->hit, scalar.hit, i);
       }
     }
-    
+
     RTC_CATCH_END2(scene);
   }
 
@@ -895,12 +968,14 @@ RTC_NAMESPACE_BEGIN;
       scene->intersectors.intersect16(valid,*rayhit,&context);
 
     else {
-      RayHit16* ray16 = (RayHit16*) rayhit;
       for (size_t i=0; i<16; i++) {
         if (!valid[i]) continue;
-        RayHit ray1; ray16->get(i,ray1);
-        scene->intersectors.intersect((RTCRayHit&)ray1,&context);
-        ray16->set(i,ray1);
+        RTCRayHit scalar;
+        gatherRay(rayhit->ray, scalar.ray, i);
+        gatherHit(rayhit->hit, scalar.hit, i);
+        scene->intersectors.intersect(scalar, &context);
+        scatterRay(rayhit->ray, scalar.ray, i);
+        scatterHit(rayhit->hit, scalar.hit, i);
       }
     }
 
@@ -1024,15 +1099,15 @@ RTC_NAMESPACE_BEGIN;
        scene->intersectors.occluded4(valid,*ray,&context);
 
     else {
-      RayHit4* ray4 = (RayHit4*) ray;
       for (size_t i=0; i<4; i++) {
         if (!valid[i]) continue;
-        RayHit ray1; ray4->get(i,ray1);
-        scene->intersectors.occluded((RTCRay&)ray1,&context);
-        ray4->geomID[i] = ray1.geomID; 
+        RTCRay scalar;
+        gatherRay(*ray, scalar, i);
+        scene->intersectors.occluded(scalar, &context);
+        scatterRay(*ray, scalar, i);
       }
     }
-    
+
     RTC_CATCH_END2(scene);
   }
 
@@ -1130,12 +1205,12 @@ RTC_NAMESPACE_BEGIN;
       scene->intersectors.occluded8(valid,*ray,&context);
 
     else {
-      RayHit8* ray8 = (RayHit8*) ray;
       for (size_t i=0; i<8; i++) {
         if (!valid[i]) continue;
-        RayHit ray1; ray8->get(i,ray1);
-        scene->intersectors.occluded((RTCRay&)ray1,&context);
-        ray8->set(i,ray1);
+        RTCRay scalar;
+        gatherRay(*ray, scalar, i);
+        scene->intersectors.occluded(scalar, &context);
+        scatterRay(*ray, scalar, i);
       }
     }
 
@@ -1190,12 +1265,12 @@ RTC_NAMESPACE_BEGIN;
       scene->intersectors.occluded16(valid,*ray,&context);
 
     else {
-      RayHit16* ray16 = (RayHit16*) ray;
       for (size_t i=0; i<16; i++) {
         if (!valid[i]) continue;
-        RayHit ray1; ray16->get(i,ray1);
-        scene->intersectors.occluded((RTCRay&)ray1,&context);
-        ray16->set(i,ray1);
+        RTCRay scalar;
+        gatherRay(*ray, scalar, i);
+        scene->intersectors.occluded(scalar, &context);
+        scatterRay(*ray, scalar, i);
       }
     }
 
