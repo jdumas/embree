@@ -280,8 +280,8 @@ namespace embree
 
               for (size_t t=0; t<mesh->numTimeSteps; t++)
               {
-                SubdivPatch1Base& patch = subdiv_patches[patchIndexMB+t];
-                new (&patch) SubdivPatch1(unsigned(geomID),unsigned(f),subPatch,mesh,t,uv,edge_level,subdiv,VSIZEX);
+                void* storage = bvh->subdiv_patches.data() + sizeof(SubdivPatch1) * (patchIndexMB+t);
+                new (storage) SubdivPatch1(unsigned(geomID),unsigned(f),subPatch,mesh,t,uv,edge_level,subdiv,VSIZEX);
               }
               SubdivPatch1Base& patch0 = subdiv_patches[patchIndexMB];
               patch0.root_ref.set((int64_t) GridSOA::create(&patch0,(unsigned)mesh->numTimeSteps,scene,alloc,&bounds[patchIndexMB]));
