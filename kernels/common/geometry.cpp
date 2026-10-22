@@ -239,7 +239,7 @@ namespace embree
     assert(context->primID < size());
 
     RTCPointQueryFunctionArguments args;
-    args.query           = (RTCPointQuery*)context->query_ws;
+    args.query           = context->query_ws;
     args.userPtr         = context->userPtr;
     args.primID          = context->primID;
     args.geomID          = context->geomID;
@@ -250,7 +250,7 @@ namespace embree
     if(context->func)  update |= context->func(&args);
     if(pointQueryFunc) update |= pointQueryFunc(&args);
 
-    if (update && context->userContext->instStackSize > 0)
+    if (update)
     {
       // update point query
       if (context->query_type == POINT_QUERY_TYPE_AABB) {

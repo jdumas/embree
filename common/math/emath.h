@@ -4,6 +4,7 @@
 #pragma once
 
 #include "../sys/platform.h"
+#include "../sys/bit.h"
 #include "../sys/intrinsics.h"
 #include "constants.h"
 #include <cmath>
@@ -38,18 +39,18 @@ namespace embree
   }
 
   __forceinline int cast_f2i(float f) {
-    union { float f; int i; } v; v.f = f; return v.i;
+    return bit_cast<int>(f);
   }
 
   __forceinline float cast_i2f(int i) {
-    union { float f; int i; } v; v.i = i; return v.f;
+    return bit_cast<float>(i);
   }
 
   __forceinline int   toInt  (const float& a) { return int(a); }
   __forceinline float toFloat(const int&   a) { return float(a); }
 
-  __forceinline int   asInt  (const float& a) { return *((int*)&a); }
-  __forceinline float asFloat(const int&   a) { return *((float*)&a); }
+  __forceinline int   asInt  (const float& a) { return bit_cast<int>(a); }
+  __forceinline float asFloat(const int&   a) { return bit_cast<float>(a); }
 
 #if defined(__WIN32__)
   __forceinline bool finite ( const float x ) { return _finite(x) != 0; }

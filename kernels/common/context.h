@@ -103,7 +103,7 @@ namespace embree
   {
   public:
     __forceinline PointQueryContext(Scene* scene, 
-                                    PointQuery* query_ws, 
+                                    RTCPointQuery* query_ws,
                                     PointQueryType query_type,
                                     PointQueryFunction func, 
                                     RTCPointQueryContext* userContext,
@@ -156,7 +156,7 @@ public:
     Scene* scene;
     void* tstate;
 
-    PointQuery* query_ws; // the original world space point query 
+    RTCPointQuery* query_ws; // the original world space point query
     PointQueryType query_type;
     PointQueryFunction func;
     RTCPointQueryContext* userContext;

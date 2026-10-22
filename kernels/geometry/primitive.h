@@ -36,7 +36,7 @@ namespace embree
       {
         if (!prim.valid(i)) break;
         STAT3(point_query.trav_prims,1,1,1);
-        AccelSet* accel = (AccelSet*)context->scene->get(prim.geomID(i));
+        Geometry* accel = context->scene->get(prim.geomID(i));
         context->geomID = prim.geomID(i);
         context->primID = prim.primID(i);
         changed |= accel->pointQuery(query, context);

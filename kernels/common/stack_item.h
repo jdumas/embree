@@ -18,13 +18,27 @@ namespace embree
 
     __forceinline StackItemT(T &ptr, unsigned &dist) : ptr(ptr), dist(dist) {}
 
-    /*! use SSE instructions to swap stack items */
-    __forceinline static void xchg(StackItemT& a, StackItemT& b) 
-    { 
-      const vfloat4 sse_a = vfloat4::load((float*)&a); 
-      const vfloat4 sse_b = vfloat4::load((float*)&b);
-      vfloat4::store(&a,sse_b);
-      vfloat4::store(&b,sse_a);
+    __forceinline float distance() const { return bit_cast<float>(dist); }
+    __forceinline void setDistance(float value) { dist = bit_cast<unsigned>(value); }
+
+    __forceinline void set(const vint4& value)
+    {
+      const __m128i native = value;
+      int lanes[4];
+      static_assert(sizeof(lanes) == sizeof(native), "unexpected native vector size");
+      std::memcpy(lanes, &native, sizeof(lanes));
+      ptr = T(toSizeT(value));
+      dist = unsigned(lanes[2]);
+    }
+
+    __forceinline static void xchg(StackItemT& a, StackItemT& b)
+    {
+      const T ptr = a.ptr;
+      const unsigned dist = a.dist;
+      a.ptr = b.ptr;
+      a.dist = b.dist;
+      b.ptr = ptr;
+      b.dist = dist;
     }
 
     /*! Sort 2 stack items. */
@@ -89,17 +103,18 @@ namespace embree
     {
       for (StackItemT* i = begin+1; i != end; ++i)
       {
-        const vfloat4 item = vfloat4::load((float*)i);
+        const T ptr = i->ptr;
         const unsigned dist = i->dist;
         StackItemT* j = i;
 
         while ((j != begin) && ((j-1)->dist < dist))
         {
-          vfloat4::store(j, vfloat4::load((float*)(j-1)));
+          *j = *(j-1);
           --j;
         }
 
-        vfloat4::store(j, item);
+        j->ptr = ptr;
+        j->dist = dist;
       }
     }
     

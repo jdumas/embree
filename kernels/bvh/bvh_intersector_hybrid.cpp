@@ -64,7 +64,7 @@ namespace embree
         NodeRef cur = NodeRef(stackPtr->ptr);
 
         /* if popped node is too far, pop next one */
-        if (unlikely(*(float*)&stackPtr->dist > ray.tfar[k]))
+        if (unlikely(stackPtr->distance() > ray.tfar[k]))
           continue;
 
         /* downtraversal loop */
@@ -428,7 +428,7 @@ namespace embree
           NodeRef cur = NodeRef(stackPtr->ptr);
 
           /* cull node if behind closest hit point */
-          vfloat<K> curDist = *(float*)&stackPtr->dist;
+          vfloat<K> curDist = stackPtr->distance();
           const vbool<K> active = curDist < tray.tfar;
           if (unlikely(none(active))) continue;
 
@@ -467,7 +467,7 @@ namespace embree
                   if (likely(cur != BVH::emptyNode)) {
                     num_child_hits++;
                     stackPtr->ptr = cur;
-                    *(float*)&stackPtr->dist = toScalar(curDist);
+                    stackPtr->setDistance(toScalar(curDist));
                     stackPtr++;
                   }
                   curDist = childDist;
@@ -477,7 +477,7 @@ namespace embree
                 else {
                   num_child_hits++;
                   stackPtr->ptr = child;
-                  *(float*)&stackPtr->dist = toScalar(childDist);
+                  stackPtr->setDistance(toScalar(childDist));
                   stackPtr++;
                 }                
               }

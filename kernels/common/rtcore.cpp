@@ -481,16 +481,17 @@ RTC_NAMESPACE_BEGIN;
       query_inst.radius = query->radius * similarityScale;
       query_inst.time = query->time;
       
-      PointQueryContext context_inst(scene, (PointQuery*)query,
+      PointQueryContext context_inst(scene, query,
         similtude ? POINT_QUERY_TYPE_SPHERE : POINT_QUERY_TYPE_AABB,
         queryFunc, userContext, similarityScale, userPtr);
-      changed = scene->intersectors.pointQuery((PointQuery*)&query_inst, &context_inst);
+      changed = scene->intersectors.pointQuery(&query_inst, &context_inst);
     }
     else
     {
-      PointQueryContext context(scene, (PointQuery*)query, 
+      PointQuery local(Vec3fa(query->x, query->y, query->z), query->radius, query->time);
+      PointQueryContext context(scene, query,
         POINT_QUERY_TYPE_SPHERE, queryFunc, userContext, 1.f, userPtr);
-      changed = scene->intersectors.pointQuery((PointQuery*)query, &context);
+      changed = scene->intersectors.pointQuery(&local, &context);
     }
     return changed;
   }
@@ -528,13 +529,15 @@ RTC_NAMESPACE_BEGIN;
     STAT3(point_query.travs,cnt,cnt,cnt);
 
     bool changed = false;
-    PointQuery4* query4 = (PointQuery4*)query;
-    PointQuery query1; 
     for (size_t i=0; i<4; i++) {
       if (!valid[i]) continue;
-      query4->get(i,query1);
-      changed |= pointQuery(scene, (RTCPointQuery*)&query1, userContext, queryFunc, userPtrN?userPtrN[i]:NULL);
-      query4->set(i,query1);
+      RTCPointQuery query1 = {query->x[i], query->y[i], query->z[i], query->time[i], query->radius[i]};
+      changed |= pointQuery(scene, &query1, userContext, queryFunc, userPtrN?userPtrN[i]:NULL);
+      query->x[i] = query1.x;
+      query->y[i] = query1.y;
+      query->z[i] = query1.z;
+      query->time[i] = query1.time;
+      query->radius[i] = query1.radius;
     }
     return changed;
     RTC_CATCH_END2_FALSE(scene);
@@ -556,13 +559,15 @@ RTC_NAMESPACE_BEGIN;
     STAT3(point_query.travs,cnt,cnt,cnt);
 
     bool changed = false;
-    PointQuery8* query8 = (PointQuery8*)query;
-    PointQuery query1; 
     for (size_t i=0; i<8; i++) {
       if (!valid[i]) continue;
-      query8->get(i,query1);
-      changed |= pointQuery(scene, (RTCPointQuery*)&query1, userContext, queryFunc, userPtrN?userPtrN[i]:NULL);
-      query8->set(i,query1);
+      RTCPointQuery query1 = {query->x[i], query->y[i], query->z[i], query->time[i], query->radius[i]};
+      changed |= pointQuery(scene, &query1, userContext, queryFunc, userPtrN?userPtrN[i]:NULL);
+      query->x[i] = query1.x;
+      query->y[i] = query1.y;
+      query->z[i] = query1.z;
+      query->time[i] = query1.time;
+      query->radius[i] = query1.radius;
     }
     return changed;
     RTC_CATCH_END2_FALSE(scene);
@@ -584,13 +589,15 @@ RTC_NAMESPACE_BEGIN;
     STAT3(point_query.travs,cnt,cnt,cnt);
 
     bool changed = false;
-    PointQuery16* query16 = (PointQuery16*)query;
-    PointQuery query1; 
     for (size_t i=0; i<16; i++) {
       if (!valid[i]) continue;
-      PointQuery query1; query16->get(i,query1);
-      changed |= pointQuery(scene, (RTCPointQuery*)&query1, userContext, queryFunc, userPtrN?userPtrN[i]:NULL);
-      query16->set(i,query1);
+      RTCPointQuery query1 = {query->x[i], query->y[i], query->z[i], query->time[i], query->radius[i]};
+      changed |= pointQuery(scene, &query1, userContext, queryFunc, userPtrN?userPtrN[i]:NULL);
+      query->x[i] = query1.x;
+      query->y[i] = query1.y;
+      query->z[i] = query1.z;
+      query->time[i] = query1.time;
+      query->radius[i] = query1.radius;
     }
     return changed;
     RTC_CATCH_END2_FALSE(scene);

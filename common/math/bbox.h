@@ -255,18 +255,18 @@ namespace embree
   {
     BBox<Vec3<vfloat4>> dest;
     
-    transpose((vfloat4&)bounds[0].lower,
-              (vfloat4&)bounds[1].lower,
-              (vfloat4&)bounds[2].lower,
-              (vfloat4&)bounds[3].lower,
+    transpose(vfloat4(bounds[0].lower.m128),
+              vfloat4(bounds[1].lower.m128),
+              vfloat4(bounds[2].lower.m128),
+              vfloat4(bounds[3].lower.m128),
               dest.lower.x,
               dest.lower.y,
               dest.lower.z);
     
-    transpose((vfloat4&)bounds[0].upper,
-              (vfloat4&)bounds[1].upper,
-              (vfloat4&)bounds[2].upper,
-              (vfloat4&)bounds[3].upper,
+    transpose(vfloat4(bounds[0].upper.m128),
+              vfloat4(bounds[1].upper.m128),
+              vfloat4(bounds[2].upper.m128),
+              vfloat4(bounds[3].upper.m128),
               dest.upper.x,
               dest.upper.y,
               dest.upper.z);
@@ -280,26 +280,26 @@ namespace embree
   {
     BBox<Vec3<vfloat8>> dest;
     
-    transpose((vfloat4&)bounds[0].lower,
-              (vfloat4&)bounds[1].lower,
-              (vfloat4&)bounds[2].lower,
-              (vfloat4&)bounds[3].lower,
-              (vfloat4&)bounds[4].lower,
-              (vfloat4&)bounds[5].lower,
-              (vfloat4&)bounds[6].lower,
-              (vfloat4&)bounds[7].lower,
+    transpose(vfloat4(bounds[0].lower.m128),
+              vfloat4(bounds[1].lower.m128),
+              vfloat4(bounds[2].lower.m128),
+              vfloat4(bounds[3].lower.m128),
+              vfloat4(bounds[4].lower.m128),
+              vfloat4(bounds[5].lower.m128),
+              vfloat4(bounds[6].lower.m128),
+              vfloat4(bounds[7].lower.m128),
               dest.lower.x,
               dest.lower.y,
               dest.lower.z);
     
-    transpose((vfloat4&)bounds[0].upper,
-              (vfloat4&)bounds[1].upper,
-              (vfloat4&)bounds[2].upper,
-              (vfloat4&)bounds[3].upper,
-              (vfloat4&)bounds[4].upper,
-              (vfloat4&)bounds[5].upper,
-              (vfloat4&)bounds[6].upper,
-              (vfloat4&)bounds[7].upper,
+    transpose(vfloat4(bounds[0].upper.m128),
+              vfloat4(bounds[1].upper.m128),
+              vfloat4(bounds[2].upper.m128),
+              vfloat4(bounds[3].upper.m128),
+              vfloat4(bounds[4].upper.m128),
+              vfloat4(bounds[5].upper.m128),
+              vfloat4(bounds[6].upper.m128),
+              vfloat4(bounds[7].upper.m128),
               dest.upper.x,
               dest.upper.y,
               dest.upper.z);

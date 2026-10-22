@@ -87,6 +87,7 @@ IF (BUILD_DOC)
 ENDIF()
 
 OPTION(EMBREE_TUTORIALS    "Enable to build Embree tutorials" ON)
+OPTION(EMBREE_STRICT_ALIASING "Enable optimized strict-aliasing audit builds (experimental, not a safety guarantee)." OFF)
 
 ##############################################################
 # Embree configuration
@@ -649,6 +650,7 @@ IF (ISA_LOWEST EQUAL -1)
   MESSAGE(FATAL_ERROR "You have to enable at least one ISA!")
 ENDIF()
 
+INCLUDE (strict_aliasing)
 INCLUDE (ispc)
 
 ##############################################################

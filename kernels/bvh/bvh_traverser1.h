@@ -75,11 +75,11 @@ namespace embree
 
         /*! two children are hit, push far child, and continue with closer child */
         NodeRef c0 = cur;
-        const unsigned int d0 = ((unsigned int*)&tNear)[r];
+        const unsigned int d0 = bit_cast<unsigned>(tNear[r]);
         r = bscf(mask);
         NodeRef c1 = node->child(r);
         BVH::prefetch(c1,types);
-        const unsigned int d1 = ((unsigned int*)&tNear)[r];
+        const unsigned int d1 = bit_cast<unsigned>(tNear[r]);
         assert(c0 != BVH::emptyNode);
         assert(c1 != BVH::emptyNode);
         if (likely(mask == 0)) {
@@ -92,22 +92,22 @@ namespace embree
         vint4 s0((size_t)c0,(size_t)d0);
         vint4 s1((size_t)c1,(size_t)d1);
         r = bscf(mask);
-        NodeRef c2 = node->child(r); BVH::prefetch(c2,types); unsigned int d2 = ((unsigned int*)&tNear)[r]; 
+        NodeRef c2 = node->child(r); BVH::prefetch(c2,types); unsigned int d2 = bit_cast<unsigned>(tNear[r]);
         vint4 s2((size_t)c2,(size_t)d2);
         /* 3 hits */
         if (likely(mask == 0)) {
           StackItemT<NodeRef>::sort3(s0,s1,s2);
-          *(vint4*)&stackPtr[0] = s0; *(vint4*)&stackPtr[1] = s1;
+          stackPtr[0].set(s0); stackPtr[1].set(s1);
           cur = toSizeT(s2);
           stackPtr+=2;
           return;
         }
         r = bscf(mask);
-        NodeRef c3 = node->child(r); BVH::prefetch(c3,types); unsigned int d3 = ((unsigned int*)&tNear)[r]; 
+        NodeRef c3 = node->child(r); BVH::prefetch(c3,types); unsigned int d3 = bit_cast<unsigned>(tNear[r]);
         vint4 s3((size_t)c3,(size_t)d3);
         /* 4 hits */
         StackItemT<NodeRef>::sort4(s0,s1,s2,s3);
-        *(vint4*)&stackPtr[0] = s0; *(vint4*)&stackPtr[1] = s1; *(vint4*)&stackPtr[2] = s2;
+        stackPtr[0].set(s0); stackPtr[1].set(s1); stackPtr[2].set(s2);
         cur = toSizeT(s3);
         stackPtr+=3;
 #else
@@ -121,7 +121,7 @@ namespace embree
         /*! three children are hit, push all onto stack and sort 3 stack items, continue with closest child */
         assert(stackPtr < stackEnd);
         r = bscf(mask);
-        NodeRef c = node->child(r); BVH::prefetch(c,types); unsigned int d = ((unsigned int*)&tNear)[r]; stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
+        NodeRef c = node->child(r); BVH::prefetch(c,types); unsigned int d = bit_cast<unsigned>(tNear[r]); stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
         assert(c != BVH::emptyNode);
         if (likely(mask == 0)) {
           sort(stackPtr[-1],stackPtr[-2],stackPtr[-3]);
@@ -132,7 +132,7 @@ namespace embree
         /*! four children are hit, push all onto stack and sort 4 stack items, continue with closest child */
         assert(stackPtr < stackEnd);
         r = bscf(mask);
-        c = node->child(r); BVH::prefetch(c,types); d = *(unsigned int*)&tNear[r]; stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
+        c = node->child(r); BVH::prefetch(c,types); d = bit_cast<unsigned>(tNear[r]); stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
         assert(c != BVH::emptyNode);
         sort(stackPtr[-1],stackPtr[-2],stackPtr[-3],stackPtr[-4]);
         cur = (NodeRef) stackPtr[-1].ptr; stackPtr--;
@@ -213,7 +213,7 @@ namespace embree
         if (likely(mask == 0)) {
           cur                        = permuteExtract(dist_A0,n0,n1);
           stackPtr[0].ptr            = permuteExtract(dist_B0,n0,n1);
-          *(float*)&stackPtr[0].dist = permuteExtract(dist_B0,tNear);
+          stackPtr[0].setDistance(permuteExtract(dist_B0,tNear));
           stackPtr++;
           return;
         }
@@ -235,9 +235,9 @@ namespace embree
         if (likely(mask == 0)) {
           cur                        = permuteExtract(dist_A1,n0,n1);
           stackPtr[0].ptr            = permuteExtract(dist_C1,n0,n1);
-          *(float*)&stackPtr[0].dist = permuteExtract(dist_C1,tNear);
+          stackPtr[0].setDistance(permuteExtract(dist_C1,tNear));
           stackPtr[1].ptr            = permuteExtract(dist_B1,n0,n1);
-          *(float*)&stackPtr[1].dist = permuteExtract(dist_B1,tNear);
+          stackPtr[1].setDistance(permuteExtract(dist_B1,tNear));
           stackPtr+=2;
           return;
         }
@@ -262,11 +262,11 @@ namespace embree
         if (likely(mask == 0)) {
           cur                        = permuteExtract(dist_A2,n0,n1);
           stackPtr[0].ptr            = permuteExtract(dist_D2,n0,n1);
-          *(float*)&stackPtr[0].dist = permuteExtract(dist_D2,tNear);
+          stackPtr[0].setDistance(permuteExtract(dist_D2,tNear));
           stackPtr[1].ptr            = permuteExtract(dist_C2,n0,n1);
-          *(float*)&stackPtr[1].dist = permuteExtract(dist_C2,tNear);
+          stackPtr[1].setDistance(permuteExtract(dist_C2,tNear));
           stackPtr[2].ptr            = permuteExtract(dist_B2,n0,n1);
-          *(float*)&stackPtr[2].dist = permuteExtract(dist_B2,tNear);
+          stackPtr[2].setDistance(permuteExtract(dist_B2,tNear));
           stackPtr+=3;
           return;
         }
@@ -299,7 +299,7 @@ namespace embree
         for (size_t i=0;i<hits-1;i++)
         {
           stackPtr->ptr            = permuteExtract(dist,n0,n1);
-          *(float*)&stackPtr->dist = permuteExtract(dist,tNear);
+          stackPtr->setDistance(permuteExtract(dist,tNear));
           dist = align_shift_right<1>(dist,dist);
           stackPtr++;
         }
@@ -332,11 +332,11 @@ namespace embree
 
         /*! two children are hit, push far child, and continue with closer child */
         NodeRef c0 = cur;
-        const unsigned int d0 = ((unsigned int*)&tNear)[r];
+        const unsigned int d0 = bit_cast<unsigned>(tNear[r]);
         r = bscf(mask);
         NodeRef c1 = node->child(r);
         BVH::prefetch(c1,types);
-        const unsigned int d1 = ((unsigned int*)&tNear)[r];
+        const unsigned int d1 = bit_cast<unsigned>(tNear[r]);
 
         assert(c0 != BVH::emptyNode);
         assert(c1 != BVH::emptyNode);
@@ -350,28 +350,28 @@ namespace embree
         vint4 s1((size_t)c1,(size_t)d1);
 
         r = bscf(mask);
-        NodeRef c2 = node->child(r); BVH::prefetch(c2,types); unsigned int d2 = ((unsigned int*)&tNear)[r]; 
+        NodeRef c2 = node->child(r); BVH::prefetch(c2,types); unsigned int d2 = bit_cast<unsigned>(tNear[r]);
         vint4 s2((size_t)c2,(size_t)d2);
         /* 3 hits */
         if (likely(mask == 0)) {
           StackItemT<NodeRef>::sort3(s0,s1,s2);
-          *(vint4*)&stackPtr[0] = s0; *(vint4*)&stackPtr[1] = s1;
+          stackPtr[0].set(s0); stackPtr[1].set(s1);
           cur = toSizeT(s2);
           stackPtr+=2;
           return;
         }
         r = bscf(mask);
-        NodeRef c3 = node->child(r); BVH::prefetch(c3,types); unsigned int d3 = ((unsigned int*)&tNear)[r]; 
+        NodeRef c3 = node->child(r); BVH::prefetch(c3,types); unsigned int d3 = bit_cast<unsigned>(tNear[r]);
         vint4 s3((size_t)c3,(size_t)d3);
         /* 4 hits */
         if (likely(mask == 0)) {
           StackItemT<NodeRef>::sort4(s0,s1,s2,s3);
-          *(vint4*)&stackPtr[0] = s0; *(vint4*)&stackPtr[1] = s1; *(vint4*)&stackPtr[2] = s2;
+          stackPtr[0].set(s0); stackPtr[1].set(s1); stackPtr[2].set(s2);
           cur = toSizeT(s3);
           stackPtr+=3;
           return;
         }
-        *(vint4*)&stackPtr[0] = s0; *(vint4*)&stackPtr[1] = s1; *(vint4*)&stackPtr[2] = s2; *(vint4*)&stackPtr[3] = s3;
+        stackPtr[0].set(s0); stackPtr[1].set(s1); stackPtr[2].set(s2); stackPtr[3].set(s3);
         /*! fallback case if more than 4 children are hit */
         StackItemT<NodeRef>* stackFirst = stackPtr;
         stackPtr+=4;      
@@ -379,9 +379,9 @@ namespace embree
         {
           assert(stackPtr < stackEnd);
           r = bscf(mask);
-          NodeRef c = node->child(r); BVH::prefetch(c,types); unsigned int d = *(unsigned int*)&tNear[r]; 
+          NodeRef c = node->child(r); BVH::prefetch(c,types); unsigned int d = bit_cast<unsigned>(tNear[r]);
           const vint4 s((size_t)c,(size_t)d);
-          *(vint4*)stackPtr++ = s;
+          (stackPtr++)->set(s);
           assert(c != BVH::emptyNode);
           if (unlikely(mask == 0)) break;
         }
@@ -398,7 +398,7 @@ namespace embree
         /*! three children are hit, push all onto stack and sort 3 stack items, continue with closest child */
         assert(stackPtr < stackEnd);
         r = bscf(mask);
-        NodeRef c = node->child(r); BVH::prefetch(c,types); unsigned int d = ((unsigned int*)&tNear)[r]; stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
+        NodeRef c = node->child(r); BVH::prefetch(c,types); unsigned int d = bit_cast<unsigned>(tNear[r]); stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
         assert(c != BVH::emptyNode);
         if (likely(mask == 0)) {
           sort(stackPtr[-1],stackPtr[-2],stackPtr[-3]);
@@ -409,7 +409,7 @@ namespace embree
         /*! four children are hit, push all onto stack and sort 4 stack items, continue with closest child */
         assert(stackPtr < stackEnd);
         r = bscf(mask);
-        c = node->child(r); BVH::prefetch(c,types); d = *(unsigned int*)&tNear[r]; stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
+        c = node->child(r); BVH::prefetch(c,types); d = bit_cast<unsigned>(tNear[r]); stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
         assert(c != BVH::emptyNode);
         if (likely(mask == 0)) {
           sort(stackPtr[-1],stackPtr[-2],stackPtr[-3],stackPtr[-4]);
@@ -422,7 +422,7 @@ namespace embree
         {
           assert(stackPtr < stackEnd);
           r = bscf(mask);
-          c = node->child(r); BVH::prefetch(c,types); d = *(unsigned int*)&tNear[r]; stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
+          c = node->child(r); BVH::prefetch(c,types); d = bit_cast<unsigned>(tNear[r]); stackPtr->ptr = c; stackPtr->dist = d; stackPtr++;
           assert(c != BVH::emptyNode);
           if (unlikely(mask == 0)) break;
         }

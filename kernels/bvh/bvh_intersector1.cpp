@@ -76,7 +76,7 @@ namespace embree
         NodeRef cur = NodeRef(stackPtr->ptr);
 
         /* if popped node is too far, pop next one */
-        if (unlikely(*(float*)&stackPtr->dist > ray.tfar))
+        if (unlikely(stackPtr->distance() > ray.tfar))
           continue;
 
         /* downtraversal loop */
@@ -246,7 +246,7 @@ namespace embree
           NodeRef cur = NodeRef(stackPtr->ptr);
 
           /* if popped node is too far, pop next one */
-          if (unlikely(*(float*)&stackPtr->dist > cull_radius))
+          if (unlikely(stackPtr->distance() > cull_radius))
             continue;
 
           /* downtraversal loop */
@@ -279,6 +279,9 @@ namespace embree
           if (PrimitiveIntersector1::pointQuery(This, query, context, prim, num, tquery, lazy_node))
           {
             changed = true;
+            context->update();
+            if (context->query_type == POINT_QUERY_TYPE_SPHERE)
+              query->radius = context->query_ws->radius * context->similarityScale;
             tquery.rad = context->query_radius;
             cull_radius = context->query_type == POINT_QUERY_TYPE_SPHERE
                         ? query->radius * query->radius
