@@ -12,7 +12,9 @@
 #include "trianglei.h"
 #include "quadv.h"
 #include "quadi.h"
+#if defined(EMBREE_GEOMETRY_SUBDIVISION)
 #include "subdivpatch1.h"
+#endif
 #include "object.h"
 #include "instance.h"
 #include "instance_array.h"
@@ -278,6 +280,7 @@ namespace embree
 
   /********************** SubdivPatch1 **************************/
 
+#if defined(EMBREE_GEOMETRY_SUBDIVISION)
   const char* SubdivPatch1::Type::name () const {
     return "subdivpatch1";
   }
@@ -295,6 +298,8 @@ namespace embree
   }
 
   SubdivPatch1::Type SubdivPatch1::type;
+
+#endif
 
   /********************** Virtual Object **************************/
 

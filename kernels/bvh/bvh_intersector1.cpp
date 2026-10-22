@@ -16,7 +16,9 @@
 #include "../geometry/curveNi_intersector.h"
 #include "../geometry/curveNi_mb_intersector.h"
 #include "../geometry/linei_intersector.h"
+#if defined(EMBREE_GEOMETRY_SUBDIVISION)
 #include "../geometry/subdivpatch1_intersector.h"
+#endif
 #include "../geometry/object_intersector.h"
 #include "../geometry/instance_intersector.h"
 #include "../geometry/instance_array_intersector.h"
@@ -305,6 +307,7 @@ namespace embree
       static __forceinline bool pointQuery(const Accel::Intersectors* This, PointQuery* query, PointQueryContext* context) { return false; }
     };
     
+#if defined(EMBREE_GEOMETRY_SUBDIVISION)
     template<int N, int types, bool robust>
     struct PointQueryDispatch<N, types, robust, SubdivPatch1Intersector1> {
       static __forceinline bool pointQuery(const Accel::Intersectors* This, PointQuery* query, PointQueryContext* context) { return false; }
@@ -314,6 +317,8 @@ namespace embree
     struct PointQueryDispatch<N, types, robust, SubdivPatch1MBIntersector1> {
       static __forceinline bool pointQuery(const Accel::Intersectors* This, PointQuery* query, PointQueryContext* context) { return false; }
     };
+
+#endif
 
     template<int N, int types, bool robust, typename PrimitiveIntersector1>
     bool BVHNIntersector1<N, types, robust, PrimitiveIntersector1>::pointQuery(

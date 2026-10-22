@@ -14,7 +14,9 @@
 #include "../geometry/trianglei.h"
 #include "../geometry/quadv.h"
 #include "../geometry/quadi.h"
+#if defined(EMBREE_GEOMETRY_SUBDIVISION)
 #include "../geometry/subdivpatch1.h"
+#endif
 #include "../geometry/object.h"
 #include "../geometry/instance.h"
 #include "../geometry/instance_array.h"
@@ -876,6 +878,7 @@ namespace embree
     return intersectors;
   }
   
+#if defined(EMBREE_GEOMETRY_SUBDIVISION)
   Accel::Intersectors BVH4Factory::BVH4SubdivPatch1Intersectors(BVH4* bvh)
   {
     Accel::Intersectors intersectors;
@@ -901,6 +904,8 @@ namespace embree
 #endif
     return intersectors;
   }
+
+#endif
 
   Accel* BVH4Factory::BVH4OBBVirtualCurve4i(Scene* scene, IntersectVariant ivariant)
   {
@@ -1177,6 +1182,7 @@ namespace embree
     return new AccelInstance(accel,builder,intersectors);
   }
 
+#if defined(EMBREE_GEOMETRY_SUBDIVISION)
   Accel* BVH4Factory::BVH4SubdivPatch1(Scene* scene)
   {
     BVH4* accel = new BVH4(SubdivPatch1::type,scene);
@@ -1192,6 +1198,8 @@ namespace embree
     Builder* builder = BVH4SubdivPatch1MBBuilderSAH(accel,scene,0);
     return new AccelInstance(accel,builder,intersectors);
   }
+
+#endif
 
   Accel* BVH4Factory::BVH4UserGeometry(Scene* scene, BuildVariant bvariant)
   {

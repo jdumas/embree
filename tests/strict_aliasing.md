@@ -20,10 +20,22 @@ Select GCC with `-DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++` in a separate
 build directory. Full-feature GCC audit builds currently fail on genuine
 remaining subdivision warnings in `kernels/subdiv/gregory_patch_dense.h`
 (`Vec3ff`/`Vec3fa` array overlays) and `kernels/subdiv/subdivpatch1base.h`
-(`PatchHalfEdge`/`Vec3fa` storage overlays). To isolate the repaired slice,
-explicitly configure `-DEMBREE_GEOMETRY_SUBDIVISION=OFF`; audit mode does not
-automatically disable geometry or suppress these diagnostics. A passing
-full-feature Clang build does not establish that these overlays are valid. GCC audit builds use `-O3 -fstrict-aliasing
+(`PatchHalfEdge`/`Vec3fa` storage overlays). Explicitly configuring
+`-DEMBREE_GEOMETRY_SUBDIVISION=OFF` excludes those paths, but GCC still diagnoses
+public/internal ray overlays in the packet scalar fallbacks in
+`kernels/common/rtcore.cpp`. The complete library is therefore not yet a passing
+GCC warning-as-error target. The independently buildable `embree_test_bits`
+target provides a passing diagnostic gate for the repaired scalar, stack and
+math slice. Audit mode does not automatically disable geometry or suppress any
+of these diagnostics. A passing full-feature Clang build does not establish that
+these overlays are valid. Build and run just the diagnostic slice with:
+
+```sh
+cmake --build build/strict --target embree_test_bits
+ctest --test-dir build/strict -R '^embree_test_bits$' --output-on-failure
+```
+
+GCC audit builds use `-O3 -fstrict-aliasing
 -Wstrict-aliasing=3 -Werror=strict-aliasing`. GCC's diagnostic misses violations,
 including some casts through reference parameters and API/callback boundaries.
 Clang audit builds use `-O3 -fstrict-aliasing`; Clang documents

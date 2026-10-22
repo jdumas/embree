@@ -42,6 +42,9 @@ static bool shrink(RTCPointQueryFunctionArguments* args)
 {
   QueryState* state = static_cast<QueryState*>(args->userPtr);
   if (state->original) check(args->query == state->original);
+  const float scale = args->context->instStackSize == 0 ? 1.f
+    : (state->sx == state->sy && state->sy == state->sz ? 1.f/state->sx : 0.f);
+  check(std::abs(args->similarityScale - scale) < 1.e-5f);
   const unsigned p = args->primID;
   const float x = state->sx * float(p % side) + state->tx;
   const float y = state->sy * float((p / side) % side) + state->ty;

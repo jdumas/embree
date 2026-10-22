@@ -17,7 +17,9 @@
 #include "../geometry/curveNi_intersector.h"
 #include "../geometry/curveNi_mb_intersector.h"
 #include "../geometry/linei_intersector.h"
+#if defined(EMBREE_GEOMETRY_SUBDIVISION)
 #include "../geometry/subdivpatch1_intersector.h"
+#endif
 #include "../geometry/object_intersector.h"
 #include "../geometry/instance_intersector.h"
 #include "../geometry/instance_array_intersector.h"
