@@ -255,18 +255,18 @@ namespace embree
   {
     BBox<Vec3<vfloat4>> dest;
     
-    transpose(vfloat4(bounds[0].lower.m128),
-              vfloat4(bounds[1].lower.m128),
-              vfloat4(bounds[2].lower.m128),
-              vfloat4(bounds[3].lower.m128),
+    transpose(static_cast<vfloat4>(bounds[0].lower),
+              static_cast<vfloat4>(bounds[1].lower),
+              static_cast<vfloat4>(bounds[2].lower),
+              static_cast<vfloat4>(bounds[3].lower),
               dest.lower.x,
               dest.lower.y,
               dest.lower.z);
     
-    transpose(vfloat4(bounds[0].upper.m128),
-              vfloat4(bounds[1].upper.m128),
-              vfloat4(bounds[2].upper.m128),
-              vfloat4(bounds[3].upper.m128),
+    transpose(static_cast<vfloat4>(bounds[0].upper),
+              static_cast<vfloat4>(bounds[1].upper),
+              static_cast<vfloat4>(bounds[2].upper),
+              static_cast<vfloat4>(bounds[3].upper),
               dest.upper.x,
               dest.upper.y,
               dest.upper.z);
@@ -280,26 +280,26 @@ namespace embree
   {
     BBox<Vec3<vfloat8>> dest;
     
-    transpose(vfloat4(bounds[0].lower.m128),
-              vfloat4(bounds[1].lower.m128),
-              vfloat4(bounds[2].lower.m128),
-              vfloat4(bounds[3].lower.m128),
-              vfloat4(bounds[4].lower.m128),
-              vfloat4(bounds[5].lower.m128),
-              vfloat4(bounds[6].lower.m128),
-              vfloat4(bounds[7].lower.m128),
+    transpose(static_cast<vfloat4>(bounds[0].lower),
+              static_cast<vfloat4>(bounds[1].lower),
+              static_cast<vfloat4>(bounds[2].lower),
+              static_cast<vfloat4>(bounds[3].lower),
+              static_cast<vfloat4>(bounds[4].lower),
+              static_cast<vfloat4>(bounds[5].lower),
+              static_cast<vfloat4>(bounds[6].lower),
+              static_cast<vfloat4>(bounds[7].lower),
               dest.lower.x,
               dest.lower.y,
               dest.lower.z);
     
-    transpose(vfloat4(bounds[0].upper.m128),
-              vfloat4(bounds[1].upper.m128),
-              vfloat4(bounds[2].upper.m128),
-              vfloat4(bounds[3].upper.m128),
-              vfloat4(bounds[4].upper.m128),
-              vfloat4(bounds[5].upper.m128),
-              vfloat4(bounds[6].upper.m128),
-              vfloat4(bounds[7].upper.m128),
+    transpose(static_cast<vfloat4>(bounds[0].upper),
+              static_cast<vfloat4>(bounds[1].upper),
+              static_cast<vfloat4>(bounds[2].upper),
+              static_cast<vfloat4>(bounds[3].upper),
+              static_cast<vfloat4>(bounds[4].upper),
+              static_cast<vfloat4>(bounds[5].upper),
+              static_cast<vfloat4>(bounds[6].upper),
+              static_cast<vfloat4>(bounds[7].upper),
               dest.upper.x,
               dest.upper.y,
               dest.upper.z);
